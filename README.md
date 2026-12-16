@@ -6,7 +6,8 @@ merges with cranes and the quay wall. This project builds a detector for the ber
 derived automatically from AIS ship-tracking data, and turns its detections into a per-pass vessel census:
 berth occupancy and anchorage queues.
 
-Final report (ICML format): [`report/main.pdf`](report/main.pdf) · Course: COMS W4995-010, Columbia University ·
+Final report (ICML format): [`report/main.pdf`](report/main.pdf) · Slides: [`presentation/slides.pdf`](presentation/slides.pdf) ·
+Course: COMS W4995-010, Columbia University ·
 Author: Kaan Erdem
 
 ![Detections on a 2024 test pass at the Long Beach container terminals](assets/readme_gallery.png)
