@@ -1,0 +1,111 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{ink}{HTML}{191919}
+\definecolor{ink2}{HTML}{666666}
+\definecolor{accent}{HTML}{257DE0}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamertemplate{footline}{\hfill\color{ink2}\scriptsize\insertframenumber\hspace{1.2em}\vspace{0.6em}}
+\setbeamertemplate{itemize item}{\color{accent}\textbullet}
+\graphicspath{{figures/}{./}}
+\newcommand{\hl}[1]{{\color{accent}\bfseries #1}}
+
+\begin{document}
+
+\begin{frame}[plain]
+\vspace{1.2cm}
+{\Huge\bfseries Dark Ports}\\[0.4em]
+{\Large Counting ships at berth in Sentinel-1 radar}\\[2.2em]
+Kaan Erdem \quad {\color{ink2}COMS W4995-010 · Columbia University}\\[0.6em]
+{\color{ink2}\small github.com/Kaan0029/dark-ports}
+\end{frame}
+
+\begin{frame}{Ship detectors built for the open sea skip the berth}
+\includegraphics[width=\textwidth]{gallery.pdf}\\[0.5em]
+\begin{columns}[T]
+\column{0.5\textwidth}
+\begin{itemize}
+\item Sentinel-1: free, 10\,m, day and night, through cloud
+\item Open-sea detectors recover \hl{3.5\%} (xView3 winner) and \hl{26\%} (CFAR) of ships at berth
+\end{itemize}
+\column{0.5\textwidth}
+\begin{itemize}
+\item AIS transponders can be off, stale or offset at the quay
+\item Goal: a berth-capable detector, trained without manual labels
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Free labels: align AIS to the radar instant, and fix the land mask}
+\begin{columns}[T]
+\column{0.36\textwidth}
+\includegraphics[width=\textwidth]{doppler.pdf}
+{\small Moving ships shift along track by $-(R/V)\,v_{\mathrm{los}}$: predicted vs observed slope \hl{0.95}}
+\column{0.62\textwidth}
+\includegraphics[width=\textwidth]{zones.pdf}
+{\small A standard land mask puts \hl{82\%} of moored ships on ``land'' (busy berths are always bright).
+Water = dark in $\ge$5\% of passes, plus a quay band: \hl{0\%}.}
+\end{columns}
+\vspace{0.6em}
+{\small\color{ink2} Model: U-Net / ResNet-34 with a keypoint (CenterNet) head: one peak per ship + its length.
+Trained on 2019--22, threshold on 2023, tested on 2024.}
+\end{frame}
+
+\begin{frame}{Held-out year 2024 at Los Angeles / Long Beach}
+\centering\includegraphics[height=0.56\textheight]{phase0_bars.pdf}\\[0.3em]
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{itemize}
+\item F1 \hl{0.84} vs 0.43 (xView3) and 0.40 (CFAR)
+\item Berth recall \hl{76\%} at 0.86 AIS-precision
+\end{itemize}
+\column{0.5\textwidth}
+\begin{itemize}
+\item Not memorised geometry: within-berth correlation with AIS \hl{0.59} (CFAR 0.13, image-free prior 0)
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Demo: one command, from satellite archive to vessel census}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering\includegraphics[height=0.62\textheight]{demo_2021.png}\\
+{\small Oct 2021: \hl{37} ships waiting offshore}
+\column{0.5\textwidth}
+\centering\includegraphics[height=0.62\textheight]{demo_2024.png}\\
+{\small Jun 2024: \hl{8} ships waiting offshore}
+\end{columns}
+\vspace{0.4em}
+\centering{\small\ttfamily uv run python -m portsar.demo -{}-date 2021-10-15}\\[0.2em]
+{\small\color{ink2} search $\rightarrow$ download $\rightarrow$ detect $\rightarrow$ count: about 45\,s on a laptop}
+\end{frame}
+
+\begin{frame}{Scaling to 18 ports: transfer is the open problem}
+\centering\includegraphics[height=0.5\textheight]{transfer.pdf}\\[0.3em]
+\begin{itemize}
+\item 18 ports (US + Denmark), 22,467 image chips 2016--2025, 605k AIS labels
+\item Trained on one port $\rightarrow$ weak at new ports; training on nine ports helps only at Port Everglades
+\item Next: a hand-verified test set (1,500 tiles, built), per-port adaptation, SAR foundation models
+\end{itemize}
+\end{frame}
+
+\begin{frame}[plain]
+\vspace{1.5cm}
+{\LARGE\bfseries Takeaways}\\[1em]
+\begin{itemize}
+\item Open-sea SAR detectors miss ships at berth; a berth-trained detector with AIS-derived labels fixes this at one port
+\item Getting labels right means modelling the radar: layover, Doppler shift, land masks
+\item Generalising to new ports is the next problem
+\end{itemize}
+\vspace{1em}
+{\color{ink2}Code, model and demo: \textbf{github.com/Kaan0029/dark-ports}}
+\end{frame}
+
+\end{document}

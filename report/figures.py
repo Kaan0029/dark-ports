@@ -16,7 +16,12 @@ import pandas as pd
 
 R = Path(__file__).resolve().parents[1]
 OUT = R / "report" / "figures"
-OUT.mkdir(parents=True, exist_ok=True)
+FIG_SCALE = 1.0  # --slides: smaller canvas, same fonts -> larger text on a slide
+SLIDES = False  # --slides: shorter panel titles and tick labels
+
+
+def fs(w: float, h: float) -> tuple[float, float]:
+    return (w * FIG_SCALE, h * FIG_SCALE)
 
 BLUE, ORANGE, AQUA, GREY = "#257de0", "#f47230", "#00b894", "#9a9a9a"
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
@@ -39,25 +44,26 @@ mpl.rcParams.update({
 def phase0_bars() -> None:
     m = pd.read_csv(R / "results/phase0/compare_lalb/test_metrics.csv")
     zones = ["berth", "nearshore", "open", "all"]
-    fig, axes = plt.subplots(1, 2, figsize=(6.75, 1.9), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=fs(6.75, 1.9), sharey=True)
     for ax, metric, title in [(axes[0], "recall", "Recall of AIS vessels ≥ 50 m"),
                               (axes[1], "f1", "F1 against AIS")]:
         w = 0.19
         for i, (k, (lab, col)) in enumerate(DET.items()):
             d = m[m.detector == k].set_index("zone").loc[zones]
             x = np.arange(len(zones)) + (i - 1.5) * (w + 0.015)
-            ax.bar(x, d[metric], w, color=col, label=lab, zorder=2)
+            ax.bar(x, d[metric], w, color=col, label=lab.split(" (")[0] if SLIDES else lab, zorder=2)
             ax.errorbar(x, d[metric], yerr=[d[metric] - d[f"{metric}_lo"], d[f"{metric}_hi"] - d[metric]],
                         fmt="none", ecolor=INK, elinewidth=0.6, capsize=0, zorder=3)
             if k == "nsA_vvvh":
                 for xi, v in zip(x, d[metric], strict=True):
                     ax.text(xi, v + 0.03, f"{v:.2f}", ha="center", va="bottom", fontsize=6.5, color=INK)
-        ax.set_xticks(range(len(zones)), ["berth", "near-shore", "open water", "all zones"])
+        ticks = ["berth", "near-\nshore", "open", "all"] if SLIDES else ["berth", "near-shore", "open water", "all zones"]
+        ax.set_xticks(range(len(zones)), ticks)
         ax.set_ylim(0, 1.05)
         ax.set_title(title, fontsize=8, color=INK)
         ax.yaxis.grid(True, color=GRID, lw=0.6, zorder=0)
         ax.tick_params(axis="x", length=0)
-    axes[0].legend(ncol=4, loc="upper center", bbox_to_anchor=(1.03, -0.13), fontsize=7, handlelength=1.0,
+    axes[0].legend(ncol=4, loc="upper center", bbox_to_anchor=(1.03, -0.27 if SLIDES else -0.13), fontsize=7, handlelength=1.0,
                    columnspacing=1.2)
     fig.savefig(OUT / "phase0_bars.pdf")
     plt.close(fig)
@@ -82,7 +88,7 @@ def gallery() -> None:
     with rasterio.open(R / "data/interim/chips/lalb" / f"{pid}.tif") as s:
         vv = s.read(1)[r0:r1, c0:c1].astype(float) / 100
     vv[vv < -100] = np.nan
-    fig, axes = plt.subplots(1, 3, figsize=(6.75, 1.95))
+    fig, axes = plt.subplots(1, 3, figsize=fs(6.75, 1.95))
     for ax, k in zip(axes, ["xv3_offshelf", "cfar", "nsA_vvvh"], strict=True):
         ax.imshow(vv, cmap="gray", vmin=-25, vmax=5, interpolation="nearest")
         g = lab[lab.row.between(r0, r1) & lab.col.between(c0, c1)]
@@ -91,7 +97,7 @@ def gallery() -> None:
         d = dets[k]
         d = d[(d.pass_id == pid) & d.row.between(r0, r1) & d.col.between(c0, c1)]
         ax.scatter(d.col - c0, d.row - r0, s=9, marker="x", color="#33d6ff", linewidths=0.8, label="detection")
-        ax.set_title(f"{SHORT[k]}: {len(d)} detections", fontsize=7.5, color=INK)
+        ax.set_title(f"{SHORT[k].split(' (')[0] if SLIDES else SHORT[k]}: {len(d)} detections", fontsize=7.5, color=INK)
         ax.set_xticks([])
         ax.set_yticks([])
         for sp in ax.spines.values():
@@ -108,7 +114,7 @@ def gallery() -> None:
 def anchorage_index() -> None:
     d = pd.read_csv(R / "results/phase0/index_lalb_monthly.csv", parse_dates=["month"])
     d = d[d.month < "2025-07-01"]  # holdout
-    fig, ax = plt.subplots(figsize=(3.25, 1.75))
+    fig, ax = plt.subplots(figsize=fs(3.25, 1.75))
     ax.plot(d.month, d.anch_sar, color=BLUE, lw=1.4)
     a = d.dropna(subset=["anch_ais"])
     ax.plot(a.month, a.anch_ais, color=ORANGE, lw=1.4)
@@ -128,17 +134,19 @@ def transfer() -> None:
     d = d[(d.period == "all") & (d.zone == "berth")]
     ports = [("houston", "Houston"), ("port_everglades", "Port Everglades"), ("oakland", "Oakland")]
     runs = [("nsA_vvvh_r34", "trained on LA/LB only", ORANGE), ("r1_vvvh_r34_s0", "trained on 9 ports", BLUE)]
-    fig, axes = plt.subplots(1, 3, figsize=(6.75, 1.85), sharey=True)
+    fig, axes = plt.subplots(1, 3, figsize=fs(6.75, 1.85), sharey=True)
     for ax, (k, name) in zip(axes, ports, strict=True):
         for run, lab, col in runs:
             g = d[(d.part == k) & (d.run == run)]
             rec = g[g.len_bin == ">=100"].set_index("thr").recall
             fp = g[g.len_bin == "unmatched_det_per_pass"].set_index("thr").recall
-            ax.plot(fp.loc[rec.index], rec, "-o", color=col, ms=3.5, lw=1.4, label=lab,
+            ax.plot(fp.loc[rec.index], rec, "-o", color=col, ms=3.5, lw=1.4,
+                    label=lab.replace("trained on ", "") if SLIDES else lab,
                     markeredgecolor="white", markeredgewidth=0.6)
         ax.set_xscale("log")
         ax.set_title(name, fontsize=8, color=INK)
-        ax.set_xlabel("unmatched detections per pass (log)")
+        if not SLIDES or k == "port_everglades":
+            ax.set_xlabel("unmatched detections per pass (log)")
         ax.grid(True, color=GRID, lw=0.6)
         ax.set_ylim(0, 0.85)
     axes[0].set_ylabel("berth recall,\nAIS ships ≥ 100 m")
@@ -161,7 +169,7 @@ def doppler() -> None:
         pred, obs, st = mod.compute()
     finally:
         os.chdir(cwd)
-    fig, ax = plt.subplots(figsize=(3.25, 2.3))
+    fig, ax = plt.subplots(figsize=fs(3.25, 2.3))
     ax.scatter(pred, obs, s=2.5, color=BLUE, alpha=0.35, linewidths=0)
     lim = [-600, 600]
     ax.plot(lim, lim, color=INK2, lw=0.8, ls=(0, (3, 2)))
@@ -171,7 +179,8 @@ def doppler() -> None:
     ax.set_aspect("equal")
     ax.set_xlabel("predicted Doppler shift (m)")
     ax.set_ylabel("observed along-track offset (m)")
-    ax.text(-580, 520, f"n = {st['n']} moving ships\nslope {st['slope']:.2f}, R² = {st['r2']:.2f}",
+    xy = (20, -330) if SLIDES else (-580, 520)
+    ax.text(*xy, f"n = {st['n']} moving ships\nslope {st['slope']:.2f}, R² = {st['r2']:.2f}",
             fontsize=7, color=INK, va="top")
     ax.grid(True, color=GRID, lw=0.6)
     fig.savefig(OUT / "doppler.pdf", dpi=300)
@@ -194,23 +203,25 @@ def zones_fig() -> None:
     lab = lab[(lab.split == "test") & (pd.to_numeric(lab.length, errors="coerce") >= 100) & (lab.sog < 0.5)]
     lab = lab[lab.row.between(r0, r1 - 1) & lab.col.between(c0, c1 - 1)]
     rr, cc = (lab.row - r0).to_numpy(int), (lab.col - c0).to_numpy(int)
-    fig, axes = plt.subplots(1, 3, figsize=(6.75, 1.95))
+    fig, axes = plt.subplots(1, 3, figsize=fs(6.75, 1.95))
     ax = axes[0]
     ax.imshow(p10, cmap="gray", vmin=-25, vmax=5)
     ax.imshow(np.ma.masked_where(water_v1 > 0, np.ones_like(p10)), cmap=ListedColormap(["#257de0"]), alpha=0.35)
     on_land = water_v1[rr, cc] == 0
     ax.scatter(cc[on_land], rr[on_land], s=2, color="#ec4647", linewidths=0)
     ax.scatter(cc[~on_land], rr[~on_land], s=2, color="#f2a600", linewidths=0)
-    ax.set_title(f"(a) Otsu land mask: {on_land.mean():.0%} of ships on land", fontsize=7.5, color=INK)
+    ax.set_title(f"(a) Otsu: {on_land.mean():.0%} on land" if SLIDES else f"(a) Otsu land mask: {on_land.mean():.0%} of ships on land",
+                 fontsize=7.5, color=INK)
     ax = axes[1]
     ax.imshow(dark, cmap="viridis", vmin=0, vmax=0.3)
-    ax.set_title("(b) share of passes a pixel is dark", fontsize=7.5, color=INK)
+    ax.set_title("(b) share dark" if SLIDES else "(b) share of passes a pixel is dark", fontsize=7.5, color=INK)
     ax = axes[2]
     zc = ListedColormap(["#d9d9d9", "#f47230", "#33d6ff", "#00b894"])
     ax.imshow(np.where(z3 > 3, 0, z3), cmap=zc, vmin=0, vmax=3, interpolation="nearest")
     on_land3 = z3[rr, cc] == 0
     ax.scatter(cc, rr, s=2, color=INK, linewidths=0)
-    ax.set_title(f"(c) final zones: {on_land3.mean():.0%} of ships on land", fontsize=7.5, color=INK)
+    ax.set_title(f"(c) ours: {on_land3.mean():.0%} on land" if SLIDES else f"(c) final zones: {on_land3.mean():.0%} of ships on land",
+                 fontsize=7.5, color=INK)
     for a in axes:
         a.set_xticks([])
         a.set_yticks([])
@@ -250,6 +261,11 @@ def ports_table() -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
+    if "--slides" in sys.argv:
+        FIG_SCALE, OUT, SLIDES = 0.62, R / "presentation" / "figures", True
+    OUT.mkdir(parents=True, exist_ok=True)
     phase0_bars()
     gallery()
     anchorage_index()
