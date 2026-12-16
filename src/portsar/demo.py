@@ -114,7 +114,8 @@ def main() -> None:
     transform, width, height = port_grid(PORT["bbox"], PORT["epsg"])
     r = chip_pass(p, PORT["epsg"], transform, width, height, str(out))
     chip = out / f"{p['pass_id']}.tif"
-    print(f"      {chip}  ({width} x {height} px, valid {r.get('valid_frac', float('nan')):.0%})")
+    valid = f", valid {r['valid_frac']:.0%}" if "valid_frac" in r else ", already downloaded"
+    print(f"      {chip}  ({width} x {height} px{valid})")
 
     dev = pick_device(a.device)
     print(f"[3/4] detecting vessels (U-Net/ResNet-34 on {dev.type}) ...")
