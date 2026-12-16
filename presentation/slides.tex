@@ -5,107 +5,127 @@
 \usepackage{booktabs}
 \usepackage{graphicx}
 \setbeamertemplate{navigation symbols}{}
-\definecolor{ink}{HTML}{191919}
-\definecolor{ink2}{HTML}{666666}
-\definecolor{accent}{HTML}{257DE0}
-\setbeamercolor{normal text}{fg=ink}
-\setbeamercolor{frametitle}{fg=ink}
-\setbeamercolor{structure}{fg=accent}
-\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
-\setbeamertemplate{footline}{\hfill\color{ink2}\scriptsize\insertframenumber\hspace{1.2em}\vspace{0.6em}}
-\setbeamertemplate{itemize item}{\color{accent}\textbullet}
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{frametitle}{fg=black}
+\setbeamercolor{title}{fg=black}
+\setbeamercolor{structure}{fg=black}
+\setbeamerfont{frametitle}{size=\Large}
+\setbeamertemplate{itemize item}{--}
+\setbeamertemplate{footline}{\hfill\scriptsize\insertframenumber\hspace{1.2em}\vspace{0.6em}}
 \graphicspath{{figures/}{./}}
-\newcommand{\hl}[1]{{\color{accent}\bfseries #1}}
 
 \begin{document}
 
 \begin{frame}[plain]
-\vspace{1.2cm}
-{\Huge\bfseries Dark Ports}\\[0.4em]
-{\Large Counting ships at berth in Sentinel-1 radar}\\[2.2em]
-Kaan Erdem \quad {\color{ink2}COMS W4995-010 · Columbia University}\\[0.6em]
-{\color{ink2}\small github.com/Kaan0029/dark-ports}
+\vspace{1.6cm}
+{\Huge Dark Ports}\\[0.5em]
+{\Large Counting ships at berth in Sentinel-1 radar}\\[2.5em]
+Kaan Erdem\\[0.3em]
+COMS W4995-010, Columbia University\\[0.3em]
+github.com/Kaan0029/dark-ports
 \end{frame}
 
-\begin{frame}{Ship detectors built for the open sea skip the berth}
-\includegraphics[width=\textwidth]{gallery.pdf}\\[0.5em]
-\begin{columns}[T]
-\column{0.5\textwidth}
+\begin{frame}{The problem}
+\centering\includegraphics[width=0.95\textwidth]{gallery.pdf}\\[0.8em]
+\raggedright
 \begin{itemize}
-\item Sentinel-1: free, 10\,m, day and night, through cloud
-\item Open-sea detectors recover \hl{3.5\%} (xView3 winner) and \hl{26\%} (CFAR) of ships at berth
+\item Sentinel-1 images every major port every few days, day and night, through cloud.
+\item Existing ship detectors were built for the open sea. At the quay they miss most ships.
+\item Goal: a detector for ships at berth, trained without manual labels.
 \end{itemize}
-\column{0.5\textwidth}
-\begin{itemize}
-\item AIS transponders can be off, stale or offset at the quay
-\item Goal: a berth-capable detector, trained without manual labels
-\end{itemize}
-\end{columns}
 \end{frame}
 
-\begin{frame}{Free labels: align AIS to the radar instant, and fix the land mask}
+\begin{frame}{Labels from AIS, aligned to the radar}
 \begin{columns}[T]
 \column{0.36\textwidth}
-\includegraphics[width=\textwidth]{doppler.pdf}
-{\small Moving ships shift along track by $-(R/V)\,v_{\mathrm{los}}$: predicted vs observed slope \hl{0.95}}
+\centering\includegraphics[width=\textwidth]{doppler.pdf}\\
+\small Doppler shift of moving ships:\\predicted vs.\ observed, slope 0.95
 \column{0.62\textwidth}
-\includegraphics[width=\textwidth]{zones.pdf}
-{\small A standard land mask puts \hl{82\%} of moored ships on ``land'' (busy berths are always bright).
-Water = dark in $\ge$5\% of passes, plus a quay band: \hl{0\%}.}
+\centering\includegraphics[width=\textwidth]{zones.pdf}\\[0.3em]
+\small Moored ships on land: 82\% with a standard land mask, 0\% with ours\\
+(water = dark in at least 5\% of passes, plus a quay band)
+\end{columns}
+\vspace{1.2em}
+\raggedright AIS positions are moved to the radar acquisition time, from antenna to hull, and corrected for
+the Doppler shift. No manual labels.
+\end{frame}
+
+\begin{frame}{Results: held-out year 2024, Los Angeles / Long Beach}
+Model: U-Net (ResNet-34) with a keypoint head. Trained on 2019--2022, threshold from 2023, tested on 2024.\\[1em]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Detector & F1 & Recall at berth & Within-berth correlation \\
+\midrule
+xView3 winner (off the shelf) & 0.43 & 3.5\% & 0.08 \\
+CFAR (classical) & 0.40 & 26\% & 0.13 \\
+Location prior (no image) & 0.51 & 91\% & 0.00 \\
+Ours & 0.84 & 76\% & 0.59 \\
+\bottomrule
+\end{tabular}\\[1.5em]
+\raggedright
+\begin{itemize}
+\item 77 test passes, 3,783 AIS ships of 50\,m or more, 2,295 of them at berth.
+\item Within-berth correlation: do detected counts follow AIS from day to day, within the same berth?
+      A model that only memorised berth locations scores 0.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Demo: one command, from satellite archive to ship count}
+\begin{columns}[T]
+\column{0.5\textwidth}
+\centering\includegraphics[height=0.5\textheight]{demo_2021.png}\\
+\small 15 October 2021
+\column{0.5\textwidth}
+\centering\includegraphics[height=0.5\textheight]{demo_2024.png}\\
+\small 12 June 2024
 \end{columns}
 \vspace{0.6em}
-{\small\color{ink2} Model: U-Net / ResNet-34 with a keypoint (CenterNet) head: one peak per ship + its length.
-Trained on 2019--22, threshold on 2023, tested on 2024.}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Pass & At berth & Near-shore & Open water (waiting) \\
+\midrule
+October 2021 (congestion) & 58 & 10 & 37 \\
+June 2024 & 52 & 6 & 8 \\
+\bottomrule
+\end{tabular}\\[0.6em]
+\texttt{uv run python -m portsar.demo -{}-date 2021-10-15}
 \end{frame}
 
-\begin{frame}{Held-out year 2024 at Los Angeles / Long Beach}
-\centering\includegraphics[height=0.56\textheight]{phase0_bars.pdf}\\[0.3em]
-\begin{columns}[T]
-\column{0.48\textwidth}
+\begin{frame}{Scaling to 18 ports}
 \begin{itemize}
-\item F1 \hl{0.84} vs 0.43 (xView3) and 0.40 (CFAR)
-\item Berth recall \hl{76\%} at 0.86 AIS-precision
+\item 18 ports in the US and Denmark, 2016--2025: 22,467 image chips, 605k AIS labels.
+\item Trained on one port, the detector transfers poorly. Training on nine ports does not fix this by itself.
 \end{itemize}
-\column{0.5\textwidth}
+\vspace{0.8em}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Test port (never seen in training) & Trained on LA/LB only & Trained on 9 ports \\
+\midrule
+Houston & 0.37 & 0.34 \\
+Port Everglades & 0.13 & 0.30 \\
+Oakland & 0.51 & 0.46 \\
+\bottomrule
+\end{tabular}\\[0.4em]
+\small Recall of ships of 100\,m or more at berth (AIS reference, threshold 0.15).\\[1em]
+\raggedright\normalsize
 \begin{itemize}
-\item Not memorised geometry: within-berth correlation with AIS \hl{0.59} (CFAR 0.13, image-free prior 0)
-\end{itemize}
-\end{columns}
-\end{frame}
-
-\begin{frame}{Demo: one command, from satellite archive to vessel census}
-\begin{columns}[T]
-\column{0.5\textwidth}
-\centering\includegraphics[height=0.62\textheight]{demo_2021.png}\\
-{\small Oct 2021: \hl{37} ships waiting offshore}
-\column{0.5\textwidth}
-\centering\includegraphics[height=0.62\textheight]{demo_2024.png}\\
-{\small Jun 2024: \hl{8} ships waiting offshore}
-\end{columns}
-\vspace{0.4em}
-\centering{\small\ttfamily uv run python -m portsar.demo -{}-date 2021-10-15}\\[0.2em]
-{\small\color{ink2} search $\rightarrow$ download $\rightarrow$ detect $\rightarrow$ count: about 45\,s on a laptop}
-\end{frame}
-
-\begin{frame}{Scaling to 18 ports: transfer is the open problem}
-\centering\includegraphics[height=0.5\textheight]{transfer.pdf}\\[0.3em]
-\begin{itemize}
-\item 18 ports (US + Denmark), 22,467 image chips 2016--2025, 605k AIS labels
-\item Trained on one port $\rightarrow$ weak at new ports; training on nine ports helps only at Port Everglades
-\item Next: a hand-verified test set (1,500 tiles, built), per-port adaptation, SAR foundation models
+\item Next: a hand-checked test set (1,500 tiles, built) and per-port adaptation.
 \end{itemize}
 \end{frame}
 
-\begin{frame}[plain]
-\vspace{1.5cm}
-{\LARGE\bfseries Takeaways}\\[1em]
+\begin{frame}{Summary}
 \begin{itemize}
-\item Open-sea SAR detectors miss ships at berth; a berth-trained detector with AIS-derived labels fixes this at one port
-\item Getting labels right means modelling the radar: layover, Doppler shift, land masks
-\item Generalising to new ports is the next problem
+\item Open-sea radar detectors miss ships at berth.
+\item A detector trained for the berth, with labels from AIS, finds 76\% of them at one port and follows
+      day-to-day berth occupancy.
+\item Good labels need the radar geometry: layover, Doppler shift, and a land mask that keeps busy quays.
+\item Generalising to new ports is the open problem.
 \end{itemize}
-\vspace{1em}
-{\color{ink2}Code, model and demo: \textbf{github.com/Kaan0029/dark-ports}}
+\vspace{2em}
+Code, model and demo: github.com/Kaan0029/dark-ports
 \end{frame}
 
 \end{document}

@@ -6,7 +6,11 @@
 \usepackage{hyperref}
 \usepackage{xurl}
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
-\usepackage[accepted]{icml2026}
+\usepackage[preprint]{icml2026}
+\makeatletter
+\renewcommand{\Notice@String}{\textit{COMS W4995-010 final project report, Columbia University, December 2026.}}
+\makeatother
+\hypersetup{pdfsubject={COMS W4995-010 final project report}}
 \usepackage{amsmath}
 \usepackage{amssymb}
 \usepackage{mathtools}
@@ -28,7 +32,7 @@
     \icmlauthor{Kaan Erdem}{cu}
   \end{icmlauthorlist}
 
-  \icmlaffiliation{cu}{Columbia University, New York, NY, USA. COMS W4995-010 final project}
+  \icmlaffiliation{cu}{Columbia University, New York, NY, USA}
   \icmlcorrespondingauthor{Kaan Erdem}{ke2461@columbia.edu}
 
   \icmlkeywords{SAR, ship detection, remote sensing, ports, weak supervision}
@@ -50,7 +54,7 @@ F1 of 0.84 against AIS, against 0.43 for the first-place xView3 model and 0.40 f
 76\% of berthed ships where those detectors recover 3.5\% and 26\%. Controls show that this is not memorised
 berth geometry: the detector tracks which berths are occupied on a given day (within-berth correlation 0.59 versus
 0.13 or less for the baselines and 0 for an image-free location prior). We then scale the pipeline to 18 ports
-in the US and Denmark (22,467 image chips, 605k AIS labels) and report an honest negative result: a detector
+in the US and Denmark (22,467 image chips, 605k AIS labels) and find that a detector
 trained on one port transfers poorly to new ports, and training on nine ports does not, by itself, close the
 gap. Code, data pipeline and a one-command demo are public.
 \end{abstract}
@@ -113,7 +117,7 @@ that require no manual annotation. Our contributions:
   quay band.
 \item A \textbf{berth-capable detector} (U-Net + keypoint head) that doubles the F1 of strong baselines on a
   held-out year, with controls showing that it responds to the image and not to a prior over berth locations.
-\item A \textbf{multi-port dataset and an honest transfer study}: 18 ports, 9.5 years of Sentinel-1, and the
+\item A \textbf{multi-port dataset and a transfer study}: 18 ports, 9.5 years of Sentinel-1, and the
   finding that cross-port generalisation, not detector capacity, is the open problem.
 \end{itemize}
 
@@ -159,13 +163,14 @@ observed on predicted shift gives a slope of 0.953 ($R^2=0.63$), and correcting 
 distance from 182\,m to 104\,m (\cref{fig:doppler}). All Phase 1 labels apply this correction.
 
 \textbf{Zones.} Results are reported for three zones per port: \emph{berth} (a band along every quay),
-\emph{near-shore} and \emph{open water} (anchorages). Defining them is less trivial than it sounds. A land mask
+\emph{near-shore} and \emph{open water} (anchorages). A land mask
 from a temporal composite of radar scenes (e.g.\ an Otsu threshold \cite{otsu1979} on the 10th-percentile
 backscatter) classifies busy berths as land, because a berth that is almost always occupied is almost always
 bright. On 60 passes at Los Angeles/Long Beach, 19.3 AIS ships $\ge$100\,m per pass sat on such a land mask. We
 instead mark a pixel as water if it is dark in at least 5\% of all passes (a berth is empty at least sometimes),
 and add a 150\,m quay band on the land side; this reduces ships on land to 2.6 per pass (\cref{fig:zones}). For anchorage-only
-areas, where the Otsu threshold is ill-defined, we fall back to a fixed threshold outside a plausible range.
+areas, where there is almost no land, the Otsu threshold is unreliable; when it falls outside a plausible
+range we use a fixed threshold instead.
 
 \begin{figure*}[t]
 \centering
@@ -315,7 +320,7 @@ Ours (VV+VH) & 0.763 & 0.810 & \textbf{0.593} \\
 
 \textbf{Is it memorisation?} Berths are fixed, so a model could score well by learning where ships usually are.
 The image-free location prior shows how far that goes: it recovers 91\% of berthed ships, but with an F1 of
-0.63 (\cref{tab:p0}). The decisive test is whether the detector follows day-to-day changes. Within 27 berth
+0.63 (\cref{tab:p0}). A stronger test is whether the detector follows day-to-day changes. Within 27 berth
 cells, the correlation between detected and AIS counts across passes, after removing each cell's mean, is 0.59
 for our model, 0.13 for CFAR, 0.08 for xView3 and, by construction, 0 for the prior.
 
@@ -372,7 +377,7 @@ Two observations suggest the remaining gap is partly in the reference, not only 
 more than half of the AIS labels are tugs, often moored in rafts that are hard to separate at 10\,m; tugs and
 towing vessels are matched to any detection only 6--8\% of the time. And AIS at the quay is often stale or reports the antenna rather than the hull, so
 a correct detection can fall outside the 150\,m gate. An AIS-referenced metric cannot tell these cases from
-detector errors; this is what the verification set below is for.
+detector errors; the verification set described below is meant to settle this.
 
 \section{Limitations and Future Work}
 
@@ -383,7 +388,7 @@ January--June 2025, stratified by zone, with candidate vessels from AIS, the det
 their origin, and 10\% repeated tiles to measure annotator agreement. Labelling it is the next step and will give
 detector-independent precision and recall.
 
-\textbf{Transfer.} The Phase 1 result says that more ports alone do not make a berth detector general. Candidate
+\textbf{Transfer.} Phase 1 shows that more training ports alone do not make a berth detector general. Candidate
 remedies are domain-specific normalisation of backscatter per port, self-training on the target port with
 high-confidence detections (our refine step already matches AIS to detections for this), and pretrained SAR
 foundation models as encoders.
@@ -404,7 +409,7 @@ properly needs references beyond AIS. The dataset pipeline, trained model and de
 
 Kaan Erdem is the sole author. He defined the research question and scope, chose the data sources, ports and
 evaluation design (time and port splits, controls, held-out period), directed the implementation and the
-experiments, and wrote the report.
+experiments, and is responsible for the content of this report.
 
 \section*{Code and Reproducibility}
 
