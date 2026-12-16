@@ -1,0 +1,8 @@
+{
+ "corr_anch_sar_anch_ais": 0.9160868249669305,
+ "n_months_anch_ais": 72,
+ "corr_anch_sar_portcalls": 0.3702419724976924,
+ "n_months_portcalls": 77,
+ "corr_pass_level_anch_sar_ais": 0.8242816440625438,
+ "n_passes_with_ais": 729
+}

@@ -1,0 +1,49 @@
+{
+ "port": "ningbo",
+ "n_gfw_days": 2373,
+ "cfar~gfw_cargo_mean": {
+  "n_months": 78,
+  "corr_level": 0.4566646017017065,
+  "corr_diff": 0.31665679382371104
+ },
+ "cfar~gfw_all_mean": {
+  "n_months": 78,
+  "corr_level": 0.3444548957556785,
+  "corr_diff": 0.13904100391621038
+ },
+ "cfar~gfw_cargo_distinct": {
+  "n_months": 78,
+  "corr_level": 0.5815526166555663,
+  "corr_diff": 0.4893397390477977
+ },
+ "nsA~gfw_cargo_mean": {
+  "n_months": 78,
+  "corr_level": 0.5879436833713492,
+  "corr_diff": 0.144943251204299
+ },
+ "nsA~gfw_all_mean": {
+  "n_months": 78,
+  "corr_level": 0.535879883597971,
+  "corr_diff": 0.03078087874183758
+ },
+ "nsA~gfw_cargo_distinct": {
+  "n_months": 78,
+  "corr_level": 0.47580148472822,
+  "corr_diff": 0.2360231688053083
+ },
+ "xv3~gfw_cargo_mean": {
+  "n_months": 78,
+  "corr_level": 0.12714636335442242,
+  "corr_diff": 0.22728159249436097
+ },
+ "xv3~gfw_all_mean": {
+  "n_months": 78,
+  "corr_level": -0.16257116014225248,
+  "corr_diff": 0.10105847411782115
+ },
+ "xv3~gfw_cargo_distinct": {
+  "n_months": 78,
+  "corr_level": 0.4034500168197314,
+  "corr_diff": 0.438647033779952
+ }
+}

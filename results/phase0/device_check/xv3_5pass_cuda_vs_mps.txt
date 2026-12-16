@@ -1,0 +1,7 @@
+passes 5 5
+thr 0.1: n cuda 435  n mps 435
+thr 0.3: n cuda 149  n mps 149
+thr 0.5: n cuda 66  n mps 66
+cuda dets >= 0.3 with an MPS det within 2 px: 149/149 = 1.0000
+|score diff| median 0.0000  p99 0.0001  max 0.0001
+|length diff| m median 0.00  p99 0.01

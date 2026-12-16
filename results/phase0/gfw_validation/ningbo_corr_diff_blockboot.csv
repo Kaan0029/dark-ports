@@ -1,0 +1,7 @@
+pair,measure,diff,lo,hi
+nsA-cfar,levels,0.133,-0.02,0.285
+nsA-cfar,changes,-0.172,-0.421,-0.029
+nsA-xv3,levels,0.464,0.227,0.672
+nsA-xv3,changes,-0.082,-0.342,0.087
+cfar-xv3,levels,0.331,0.174,0.507
+cfar-xv3,changes,0.089,0.017,0.176

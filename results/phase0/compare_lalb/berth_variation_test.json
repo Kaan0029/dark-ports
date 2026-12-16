@@ -1,0 +1,83 @@
+{
+ "xv3_offshelf": {
+  "corr_pass_level": 0.045274073831780705,
+  "corr_within_cell_twoway": 0.08386215285104028,
+  "mean_abs_err_pass": 25.337662337662337,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 3.1948051948051948,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "cfar": {
+  "corr_pass_level": 0.1526056763594251,
+  "corr_within_cell_twoway": 0.13015297971508366,
+  "mean_abs_err_pass": 9.948051948051948,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 18.92207792207792,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "location_prior": {
+  "corr_pass_level": 0.0,
+  "corr_within_cell_twoway": 0.0,
+  "mean_abs_err_pass": 70.46753246753246,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 99.0,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "nsA_vvvh": {
+  "corr_pass_level": 0.6409967840701039,
+  "corr_within_cell_twoway": 0.5932893036299297,
+  "mean_abs_err_pass": 6.623376623376624,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 34.94805194805195,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "nsA_vvvh_s1": {
+  "corr_pass_level": 0.5049344188428044,
+  "corr_within_cell_twoway": 0.5524389516379887,
+  "mean_abs_err_pass": 7.766233766233766,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 36.064935064935064,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "nsA_vvvh_s2": {
+  "corr_pass_level": 0.5403807350581347,
+  "corr_within_cell_twoway": 0.5706564772994356,
+  "mean_abs_err_pass": 10.441558441558442,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 38.87012987012987,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "nsB_vv": {
+  "corr_pass_level": 0.6498073387988902,
+  "corr_within_cell_twoway": 0.5319537409036761,
+  "mean_abs_err_pass": 6.3896103896103895,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 34.714285714285715,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "nsB_vv_s1": {
+  "corr_pass_level": 0.5086176642292524,
+  "corr_within_cell_twoway": 0.5392854459326797,
+  "mean_abs_err_pass": 8.311688311688311,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 36.63636363636363,
+  "n_passes": 77,
+  "n_cells": 27
+ },
+ "nsB_vv_s2": {
+  "corr_pass_level": 0.6317449323136991,
+  "corr_within_cell_twoway": 0.5656333782942866,
+  "mean_abs_err_pass": 5.935064935064935,
+  "mean_ais_per_pass": 28.532467532467532,
+  "mean_det_per_pass": 34.12987012987013,
+  "n_passes": 77,
+  "n_cells": 27
+ }
+}

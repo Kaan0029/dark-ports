@@ -1,0 +1,53 @@
+[project]
+name = "portsar"
+version = "0.1.0"
+description = "Dark Ports: counting ships at berth in Sentinel-1 radar"
+authors = [
+    { name = "Kaan Erdem", email = "ke2461@columbia.edu" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "aiohttp>=3.14.5",
+    "arch>=9.0.0",
+    "duckdb>=2.0.1",
+    "geopandas>=1.2.1",
+    "jupyter>=1.1.1",
+    "linearmodels>=7.1",
+    "matplotlib>=3.11.2",
+    "nbconvert>=7.17.2",
+    "numpy>=2.4.6",
+    "osmnx>=2.1.2",
+    "pandas>=3.1.2",
+    "planetary-computer>=1.0.0",
+    "polars>=2.2.0",
+    "pre-commit>=4.7.0",
+    "pyarrow>=26.0.1",
+    "pyfixest>=0.70.1",
+    "pyproj>=3.7.2",
+    "pystac-client>=0.9.1",
+    "pytest>=9.2.0",
+    "python-dotenv>=1.2.4",
+    "pyyaml>=6.0.4",
+    "rasterio>=1.4.4",
+    "requests>=2.34.2",
+    "ruff>=0.17.6",
+    "scikit-learn>=1.9.1",
+    "scipy>=1.17.1",
+    "seaborn>=0.13.2",
+    "segmentation-models-pytorch>=0.6.0",
+    "shapely>=2.2.0",
+    "statsmodels>=0.15.0",
+    "torch>=2.15.0",
+    "tqdm>=4.70.1",
+    "zstandard>=0.26.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "jupytext>=1.19.8",
+    "nbconvert[webpdf]>=7.17.2",
+]

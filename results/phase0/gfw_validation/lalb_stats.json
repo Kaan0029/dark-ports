@@ -1,0 +1,29 @@
+{
+ "port": "lalb",
+ "n_gfw_days": 2373,
+ "xv3~gfw_cargo_mean": {
+  "n_months": 78,
+  "corr_level": 0.8838997671467385,
+  "corr_diff": 0.388467258278262
+ },
+ "xv3~gfw_all_mean": {
+  "n_months": 78,
+  "corr_level": 0.9305112142249418,
+  "corr_diff": 0.6619486212174474
+ },
+ "xv3~gfw_cargo_distinct": {
+  "n_months": 78,
+  "corr_level": 0.8833815960330416,
+  "corr_diff": 0.3867562097527033
+ },
+ "mc_ais~gfw_cargo_mean": {
+  "n_months": 72,
+  "corr_level": 0.9185599565541949,
+  "corr_diff": 0.5932981536851085
+ },
+ "mc_ais~gfw_all_mean": {
+  "n_months": 72,
+  "corr_level": 0.9243665077113248,
+  "corr_diff": 0.7497013751590239
+ }
+}

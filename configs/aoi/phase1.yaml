@@ -1,0 +1,379 @@
+# Phase 1 AOIs: extent of stationary cargo/tanker AIS (portsar.aoi.ais_aoi), DECISIONS 2026-12-11
+ports:
+  baltimore:
+    name: Baltimore
+    port: baltimore
+    part: core
+    portwatch_ids:
+    - port103
+    bbox:
+    - -76.6246
+    - 38.8729
+    - -76.2373
+    - 39.294
+    utm_epsg: 32618
+    split: train
+  savannah:
+    name: Savannah
+    port: savannah
+    part: core
+    portwatch_ids:
+    - port1170
+    bbox:
+    - -81.1644
+    - 32.0602
+    - -80.9691
+    - 32.162
+    utm_epsg: 32617
+    split: train
+  savannah_anch1:
+    name: Savannah
+    port: savannah
+    part: anch1
+    portwatch_ids:
+    - port1170
+    bbox:
+    - -80.5706
+    - 31.9277
+    - -80.4438
+    - 31.9978
+    utm_epsg: 32617
+    split: train
+  savannah_anch2:
+    name: Savannah
+    port: savannah
+    part: anch2
+    portwatch_ids:
+    - port1170
+    bbox:
+    - -80.4645
+    - 31.9817
+    - -80.401
+    - 32.034
+    utm_epsg: 32617
+    split: train
+  south_louisiana:
+    name: South Louisiana
+    port: south_louisiana
+    part: core
+    portwatch_ids:
+    - port1214
+    bbox:
+    - -91.1911
+    - 29.9788
+    - -90.4836
+    - 30.2963
+    utm_epsg: 32615
+    split: train
+  south_louisiana_anch1:
+    name: South Louisiana
+    port: south_louisiana
+    part: anch1
+    portwatch_ids:
+    - port1214
+    bbox:
+    - -91.2389
+    - 30.3753
+    - -91.1874
+    - 30.4228
+    utm_epsg: 32615
+    split: train
+  south_louisiana_anch2:
+    name: South Louisiana
+    port: south_louisiana
+    part: anch2
+    portwatch_ids:
+    - port1214
+    bbox:
+    - -91.2185
+    - 30.4103
+    - -91.1753
+    - 30.4518
+    utm_epsg: 32615
+    split: train
+  tacoma:
+    name: Tacoma
+    port: tacoma
+    part: core
+    portwatch_ids:
+    - port1248
+    bbox:
+    - -122.6768
+    - 47.2361
+    - -122.3135
+    - 47.6414
+    utm_epsg: 32610
+    split: train
+  virginia:
+    name: Port of Virginia
+    port: virginia
+    part: core
+    portwatch_ids:
+    - port2066
+    bbox:
+    - -76.4672
+    - 36.76
+    - -76.0619
+    - 37.3118
+    utm_epsg: 32618
+    split: train
+  virginia_anch1:
+    name: Port of Virginia
+    port: virginia
+    part: anch1
+    portwatch_ids:
+    - port2066
+    bbox:
+    - -75.6399
+    - 36.7188
+    - -75.5735
+    - 36.7912
+    utm_epsg: 32618
+    split: train
+  charleston:
+    name: Charleston
+    port: charleston
+    part: core
+    portwatch_ids:
+    - port231
+    bbox:
+    - -80.2452
+    - 32.5966
+    - -79.5903
+    - 33.0266
+    utm_epsg: 32617
+    split: train
+  corpus_christi:
+    name: Corpus Christi
+    port: corpus_christi
+    part: core
+    portwatch_ids:
+    - port264
+    bbox:
+    - -97.5422
+    - 27.749
+    - -96.7783
+    - 27.8988
+    utm_epsg: 32614
+    split: train
+  esbjerg:
+    name: Esbjerg
+    port: esbjerg
+    part: core
+    portwatch_ids:
+    - port328
+    bbox:
+    - 8.1108
+    - 55.3897
+    - 8.5139
+    - 55.4967
+    utm_epsg: 32632
+    split: test_geo
+  fredericia:
+    name: Fredericia
+    port: fredericia
+    part: core
+    portwatch_ids:
+    - port354
+    bbox:
+    - 9.4532
+    - 55.2504
+    - 9.9278
+    - 55.8748
+    utm_epsg: 32632
+    split: test_geo
+  fredericia_anch1:
+    name: Fredericia
+    port: fredericia
+    part: anch1
+    portwatch_ids:
+    - port354
+    bbox:
+    - 10.4855
+    - 55.5485
+    - 10.5774
+    - 55.6028
+    utm_epsg: 32632
+    split: test_geo
+  houston:
+    name: Houston (US-TX)
+    port: houston
+    part: core
+    portwatch_ids:
+    - port481
+    bbox:
+    - -95.3083
+    - 29.5906
+    - -94.9711
+    - 29.7802
+    utm_epsg: 32615
+    split: test
+  houston_anch1:
+    name: Houston (US-TX)
+    port: houston
+    part: anch1
+    portwatch_ids:
+    - port481
+    bbox:
+    - -94.6353
+    - 29.2409
+    - -94.4575
+    - 29.375
+    utm_epsg: 32615
+    split: test
+  houston_anch2:
+    name: Houston (US-TX)
+    port: houston
+    part: anch2
+    portwatch_ids:
+    - port481
+    bbox:
+    - -94.7035
+    - 29.1587
+    - -94.5432
+    - 29.2846
+    utm_epsg: 32615
+    split: test
+  houston_anch3:
+    name: Houston (US-TX)
+    port: houston
+    part: anch3
+    portwatch_ids:
+    - port481
+    bbox:
+    - -94.8028
+    - 29.3288
+    - -94.6908
+    - 29.3736
+    utm_epsg: 32615
+    split: test
+  jacksonville:
+    name: Jacksonville
+    port: jacksonville
+    part: core
+    portwatch_ids:
+    - port513
+    bbox:
+    - -81.6514
+    - 30.3024
+    - -81.2635
+    - 30.6967
+    utm_epsg: 32617
+    split: train
+  copenhagen:
+    name: "K\xF8benhavn"
+    port: copenhagen
+    part: core
+    portwatch_ids:
+    - port582
+    bbox:
+    - 12.1674
+    - 55.4389
+    - 13.0528
+    - 56.0481
+    utm_epsg: 32633
+    split: test_geo
+  lalb:
+    name: Los Angeles-Long Beach
+    port: lalb
+    part: core
+    portwatch_ids:
+    - port664
+    bbox:
+    - -118.5078
+    - 33.5892
+    - -118.0086
+    - 33.9298
+    utm_epsg: 32611
+    split: train
+  aarhus:
+    name: Aarhus
+    port: aarhus
+    part: core
+    portwatch_ids:
+    - port67
+    bbox:
+    - 10.0226
+    - 56.0872
+    - 10.4006
+    - 56.4792
+    utm_epsg: 32632
+    split: test_geo
+  aarhus_anch1:
+    name: Aarhus
+    port: aarhus
+    part: anch1
+    portwatch_ids:
+    - port67
+    bbox:
+    - 10.9048
+    - 55.6587
+    - 11.0259
+    - 55.7354
+    utm_epsg: 32632
+    split: test_geo
+  aarhus_anch2:
+    name: Aarhus
+    port: aarhus
+    part: anch2
+    portwatch_ids:
+    - port67
+    bbox:
+    - 10.7092
+    - 55.7662
+    - 10.8008
+    - 55.8187
+    utm_epsg: 32632
+    split: test_geo
+  new_orleans:
+    name: New Orleans
+    port: new_orleans
+    part: core
+    portwatch_ids:
+    - port812
+    bbox:
+    - -90.4629
+    - 29.5199
+    - -89.739
+    - 30.0159
+    utm_epsg: 32615
+    split: val
+  nynj:
+    name: New York-New Jersey
+    port: nynj
+    part: core
+    portwatch_ids:
+    - port815
+    bbox:
+    - -74.2806
+    - 40.4367
+    - -73.5466
+    - 40.8369
+    utm_epsg: 32618
+    split: val
+  oakland:
+    name: Oakland
+    port: oakland
+    part: core
+    portwatch_ids:
+    - port839
+    bbox:
+    - -122.4408
+    - 37.4941
+    - -122.0685
+    - 38.1159
+    utm_epsg: 32610
+    split: test
+  port_everglades:
+    name: Port Everglades
+    port: port_everglades
+    part: core
+    portwatch_ids:
+    - port951
+    bbox:
+    - -80.2767
+    - 25.7479
+    - -80.0453
+    - 26.1587
+    utm_epsg: 32617
+    split: test

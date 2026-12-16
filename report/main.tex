@@ -1,0 +1,420 @@
+\documentclass{article}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{xurl}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage[accepted]{icml2026}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage[capitalize,noabbrev]{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{multirow}
+
+\newcommand{\repo}{\url{https://github.com/Kaan0029/dark-ports}}
+
+\icmltitlerunning{Dark Ports}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{Dark Ports: Counting Ships at Berth in Sentinel-1 Radar}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Kaan Erdem}{cu}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{cu}{Columbia University, New York, NY, USA. COMS W4995-010 final project}
+  \icmlcorrespondingauthor{Kaan Erdem}{ke2461@columbia.edu}
+
+  \icmlkeywords{SAR, ship detection, remote sensing, ports, weak supervision}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Ports are where seaborne trade becomes visible, and the radar satellites of the Sentinel-1 mission image every
+major port every few days, day and night and through cloud. Yet the ship detectors built for this imagery were
+designed for the open sea: at the quay, where a ship's echo merges with cranes, warehouses and the quay wall, they
+miss almost everything. We build a vessel detector for the berth itself. A U-Net with a CenterNet-style keypoint
+head is trained on Sentinel-1 scenes with labels derived automatically from AIS ship-tracking messages, after
+aligning each AIS position to the radar acquisition instant (interpolation, antenna offset, radar layover and
+the Doppler shift of moving targets). On a held-out year at Los Angeles/Long Beach, the detector reaches an
+F1 of 0.84 against AIS, against 0.43 for the first-place xView3 model and 0.40 for a CFAR baseline, and recovers
+76\% of berthed ships where those detectors recover 3.5\% and 26\%. Controls show that this is not memorised
+berth geometry: the detector tracks which berths are occupied on a given day (within-berth correlation 0.59 versus
+0.13 or less for the baselines and 0 for an image-free location prior). We then scale the pipeline to 18 ports
+in the US and Denmark (22,467 image chips, 605k AIS labels) and report an honest negative result: a detector
+trained on one port transfers poorly to new ports, and training on nine ports does not, by itself, close the
+gap. Code, data pipeline and a one-command demo are public.
+\end{abstract}
+
+\section{Introduction}
+
+Most of world trade by volume moves by sea, and ports are its bottlenecks. During the 2021 supply-chain
+crisis, the number of container ships waiting off Los Angeles/Long Beach became a headline economic indicator.
+Such counts usually come from AIS, the radio transponder system that ships broadcast their position with.
+AIS is excellent where it is used, but it is self-reported: transponders can be switched off, positions at the
+quay are often stale or offset by the antenna's position on the hull, and small or non-commercial craft are
+not required to carry it at all.
+
+Synthetic aperture radar (SAR) offers an independent view. The Sentinel-1 satellites image coastal areas every
+6--12 days at 10\,m resolution, regardless of cloud or daylight, and the data are free. Ship detection in SAR is a
+mature field \cite{crisp2004}, recently pushed forward by the xView3 challenge \cite{paolo2022} and by global
+products from Global Fishing Watch \cite{paolo2024}. But all of this work targets ships at sea. Near the coast,
+these systems mask land and treat bright structures as clutter; at the berth, where a moored ship touches the
+quay, its echo is indistinguishable from the infrastructure under a simple brightness test. We find that the
+xView3 winning model recovers 3.5\% of berthed ships at Los Angeles/Long Beach, and Global Fishing Watch's SAR
+product reports a single berth detection there in all of 2024 (\cref{sec:p0}).
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[every node/.style={font=\scriptsize},
+  box/.style={draw=black!55, rounded corners=2pt, align=center, minimum height=0.85cm, text width=2.3cm,
+  fill=black!3}, arr/.style={-{Stealth[length=1.6mm]}, black!65, line width=0.5pt},
+  lab/.style={font=\tiny, text=black!60}]
+\node[box] (zones) at (2.85,1.25) {Zones from all passes:\\berth / near-shore / open};
+\node[box] (s1) at (0,0) {Sentinel-1 RTC pass\\VV, VH on port grid};
+\node[box] (net) at (8.55,0) {U-Net / ResNet-34:\\heatmap + log-length};
+\node[box] (det) at (11.4,0) {Peaks $\ge$ threshold\\(chosen on val)};
+\node[box] (cen) at (14.25,0) {Census per zone:\\berths, anchorage queue};
+\node[box] (ais) at (0,-1.25) {AIS tracks\\(MarineCadastre, DMA)};
+\node[box] (align) at (2.85,-1.25) {Align to radar time:\\antenna, layover, Doppler};
+\node[box] (tgt) at (5.7,-1.25) {Targets: peaks $\ge$25\,m,\\ignore discs};
+\draw[arr] (s1) -- (net);
+\draw[arr] (s1.north) |- (zones.west);
+\draw[arr] (net) -- (det);
+\draw[arr] (det) -- (cen);
+\draw[arr] (zones.east) -| (cen.north);
+\draw[arr] (ais) -- (align);
+\draw[arr] (align) -- (tgt);
+\draw[arr] (tgt.east) -| node[lab, pos=0.25, below] {training} (net.south);
+\end{tikzpicture}
+\caption{Pipeline. Labels come from AIS alone; no manual annotation is used for training. The zones split every
+result into berth, near-shore and open water.}
+\label{fig:pipeline}
+\end{figure*}
+
+This project asks whether a detector trained for the berth can close this gap, using only free data and labels
+that require no manual annotation. Our contributions:
+\begin{itemize}
+\setlength\itemsep{0pt}
+\item A \textbf{labelling pipeline} that turns raw AIS into training targets aligned with the radar image to
+  within tens of metres, including a correction for the Doppler azimuth shift of moving ships that we verify
+  empirically (slope 0.95 between predicted and observed shift).
+\item A \textbf{zone definition} that keeps berths in the analysis: we show that standard land masks place
+  busy berths on land, and replace them with a water mask built from the time series of radar scenes plus a
+  quay band.
+\item A \textbf{berth-capable detector} (U-Net + keypoint head) that doubles the F1 of strong baselines on a
+  held-out year, with controls showing that it responds to the image and not to a prior over berth locations.
+\item A \textbf{multi-port dataset and an honest transfer study}: 18 ports, 9.5 years of Sentinel-1, and the
+  finding that cross-port generalisation, not detector capacity, is the open problem.
+\end{itemize}
+
+\section{Related Work}
+
+\textbf{SAR ship detection.} Classical detectors flag pixels that are bright relative to the local sea clutter
+(constant false alarm rate, CFAR) \cite{crisp2004}. Deep detectors now dominate open-water benchmarks: the
+xView3-SAR dataset \cite{paolo2022} provides about 1,000 Sentinel-1 scenes with vessel labels from AIS and
+expert review, and its winning solution \cite{bloodaxe} is a U-Net-style ensemble with a keypoint head. Global
+Fishing Watch applied a related pipeline to five years of Sentinel-1 to map industrial activity at sea
+\cite{paolo2024}. These works exclude or mask the near-shore zone; we target it.
+
+\textbf{Keypoint detection.} Our head follows CenterNet \cite{zhou2019}: each vessel is a Gaussian peak in a
+heatmap, trained with the penalty-reduced focal loss of CornerNet \cite{law2018,lin2017}, plus a regression map
+for vessel length. The backbone is a U-Net \cite{ronneberger2015} with a ResNet-34 encoder \cite{he2016}.
+
+\textbf{Measuring trade from space.} Port activity indices from AIS are published by the IMF's PortWatch
+\cite{portwatch}. Concurrent work uses satellite imagery to measure maritime trade at the country level
+\cite{jung2026}. We focus on the measurement problem underneath such indices: counting ships where AIS and
+existing SAR detectors are least reliable.
+
+\section{Data}
+\label{sec:data}
+
+\textbf{Imagery.} We use the radiometrically terrain-corrected Sentinel-1 product (\texttt{sentinel-1-rtc})
+from Microsoft Planetary Computer \cite{pc_s1rtc,small2011}: 10\,m pixels, VV and VH polarisations, stored per
+port on a fixed UTM grid so that every pass of a port is pixel-aligned. One \emph{pass} (a satellite overflight
+of a port) is the unit of observation.
+
+\textbf{AIS.} US AIS comes from NOAA/BOEM MarineCadastre \cite{marinecadastre} (one position per vessel per
+minute); Danish AIS from the Danish Maritime Authority. For each pass we interpolate every vessel's track to the
+radar acquisition time (gaps $>$10 min are dropped), shift the reported position from the antenna to the hull
+centre using the transponder's dimension fields, and keep the vessel's length and type.
+
+\textbf{Aligning AIS to the radar.} Two physical effects displace a ship in the image relative to its true
+position. (i) Terrain-corrected imagery maps everything to the ground surface, so a ship's tall superstructure
+is displaced toward the sensor (layover). Matching stationary ships to detections, we measure a median offset
+of $-78.5$\,m on ascending and $+45.1$\,m on descending passes in the east--west direction; we feed the orbit
+direction to the model as an input channel. (ii) A ship moving toward or away from the sensor is shifted in the
+along-track direction by $-(R/V)\,v_{\mathrm{los}}$, where $R$ is the slant range, $V$ the satellite velocity and
+$v_{\mathrm{los}}$ the ship's line-of-sight speed. On 887 moving ships at Los Angeles/Long Beach, a regression of
+observed on predicted shift gives a slope of 0.953 ($R^2=0.63$), and correcting it reduces the median AIS-to-image
+distance from 182\,m to 104\,m (\cref{fig:doppler}). All Phase 1 labels apply this correction.
+
+\textbf{Zones.} Results are reported for three zones per port: \emph{berth} (a band along every quay),
+\emph{near-shore} and \emph{open water} (anchorages). Defining them is less trivial than it sounds. A land mask
+from a temporal composite of radar scenes (e.g.\ an Otsu threshold \cite{otsu1979} on the 10th-percentile
+backscatter) classifies busy berths as land, because a berth that is almost always occupied is almost always
+bright. On 60 passes at Los Angeles/Long Beach, 19.3 AIS ships $\ge$100\,m per pass sat on such a land mask. We
+instead mark a pixel as water if it is dark in at least 5\% of all passes (a berth is empty at least sometimes),
+and add a 150\,m quay band on the land side; this reduces ships on land to 2.6 per pass (\cref{fig:zones}). For anchorage-only
+areas, where the Otsu threshold is ill-defined, we fall back to a fixed threshold outside a plausible range.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/zones.pdf}
+\caption{The land mask ate the berths (Long Beach container terminals, 5$\times$6.6\,km). Dots are AIS ships $\ge$100\,m at rest
+on the 77 test passes of 2024 (1,516 observations). (a) A water mask from an Otsu threshold on the
+10th-percentile backscatter of all passes puts 82\% of them on land (red), because a berth that is almost always
+occupied is almost always bright. (b) The share of passes in which each pixel is dark (below the land/water
+threshold): berths are empty, hence dark, at least sometimes. (c) Our zones (water = dark in $\ge$5\% of passes,
+plus a 150\,m quay band): land (grey), berth (orange), near-shore (blue), open water (green); no ship is on land.}
+\label{fig:zones}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/doppler.pdf}
+\caption{Moving ships appear shifted along the satellite track. For 887 moving ships at LA/LB matched to
+detections, the observed offset (after removing the stationary layover offset) follows the predicted Doppler
+shift $-(R/V)\,v_{\mathrm{los}}$ with slope 0.95.}
+\label{fig:doppler}
+\end{figure}
+
+\begin{table}[t]
+\caption{Datasets. Phase 0 is the single-port study; Phase 1 extends the pipeline to 18 ports (29 areas, each
+port plus its recurring outer anchorages). Splits are by time (train $\le$2023, validation 2024, test
+2025-01 to 2025-06) and, in Phase 1, also by port. Passes after 2025-06-30 are held out and were never read.}
+\label{tab:data}
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+ & Phase 0 & Phase 1 \\
+\midrule
+Ports & 1 (LA/LB) & 18 (14 US, 4 DK) \\
+Period & 2019--24 & 2016--25/06 \\
+Image chips$^\ddagger$ & 1,065 & 22,467 \\
+Passes with AIS labels & 729 & 5,148$^\ast$ \\
+AIS vessel labels & 152,949 & 605,329$^\ast$ \\
+Train/val/test & years & 9/2/3 ports$^\dagger$ \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^\ast$First download stage (all validation and test passes plus 25\% of earlier ones); labels
+for five Danish areas are still being built. $^\dagger$Plus 4 Danish ports as a geographic test set.
+$^\ddagger$One chip = one pass over one port area (730\,GB in Phase 1).}
+\end{table}
+
+\textbf{Datasets.} \Cref{tab:data} summarises both stages. Phase 0 uses Los Angeles/Long Beach (LA/LB) with a
+time split: 579 training passes (2019--2022), 81 validation (2023) and 77 test passes (2024). Phase 1 freezes,
+before looking at any results, 14 US ports split into 9 training ports (including LA/LB), 2 validation ports
+(New Orleans, New York/New Jersey) and 3 test ports (Houston, Port Everglades, Oakland), plus 4 Danish ports
+(Esbjerg, Fredericia, Copenhagen, Aarhus) as an out-of-region test.
+
+\begin{table}[t]
+\caption{Phase 1 ports. Areas: the port plus its recurring outer anchorages. Chips: passes $\times$ areas,
+2016--2025/06. AIS labels: vessels interpolated to the radar time on the first-stage passes ("--": Danish areas
+whose labels are still being built).}
+\label{tab:ports}
+\centering\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\input{generated/ports_table.tex}
+\end{table}
+
+\section{Method}
+\label{sec:method}
+
+
+\textbf{Model.} The input is a stack of VV and VH backscatter in dB (normalised as $(x+15)/10$, clipped to
+$\pm3$), a constant channel with the orbit direction ($\pm1$, for the layover direction) and a validity mask.
+A U-Net with an ImageNet-initialised ResNet-34 encoder \cite{ronneberger2015,he2016,smp} outputs two maps at
+full resolution: a vessel-centre heatmap and $\log(1+L/10\,\mathrm{m})$ for vessel length $L$.
+
+\textbf{Targets.} Every AIS vessel $\ge$25\,m becomes a Gaussian peak ($\sigma=3$\,px) in the heatmap.
+Vessels below 25\,m or of unknown length become \emph{ignore discs}: the loss is masked around them, because
+many are not resolvable at 10\,m (marinas) and would teach the model to fire on piers. In Phase 1 we also
+ignore moving vessels (speed $>$1\,kn) and tugs with a tow, whose image position is uncertain. Uncertain
+labels thus cost nothing rather than teach the model wrong answers. The heatmap loss is the penalty-reduced focal
+loss \cite{law2018,zhou2019}; the length loss is L1 on the log-length at labelled centres, weight 0.5.
+
+\textbf{Training.} 512$\times$512 crops, half of them centred on the berth zone (berths are a small share of the
+image but the hardest case), vertical flips only (horizontal flips would reverse the layover direction),
+AdamW with a one-cycle schedule (peak learning rate $3\times10^{-4}$), batch size 12, 40 epochs of 250 steps
+(Phase 0) or 400 steps (Phase 1), bf16 mixed precision. Phase 0 training takes about 1.5 hours on one RTX 3090 Ti.
+
+\textbf{Inference.} Vessels are local maxima ($9\times9$ window) of the heatmap above a threshold, chosen to
+maximise F1 on the validation passes and then frozen. Full scenes are processed in tiles of 1,536\,px with a
+256\,px margin. Because the U-Net is not shift-equivariant, tile origins must lie on its 32\,px stride grid; with
+this constraint, tiled and full-scene heatmaps agree to within $7\times10^{-3}$.
+
+\textbf{Baselines.} (i) The xView3 first-place model \cite{bloodaxe}, used off the shelf; (ii) a two-parameter CFAR detector (a water pixel is a candidate if it exceeds the mean of a surrounding
+ring of water pixels by $k=5$ standard deviations; connected candidates form one detection, scored by its peak
+z-score); (iii) an image-free \emph{location prior}
+that predicts a vessel wherever ships were frequent in the training years. All thresholds are chosen on the
+same validation passes.
+
+\textbf{Evaluation.} Detections are matched one-to-one to AIS vessels $\ge$50\,m with the Hungarian algorithm
+(150\,m gate). We report recall per zone, AIS-precision (the share of detections matched to an AIS vessel) and
+F1, with 95\% intervals from a bootstrap over passes. AIS-precision is a \emph{lower bound} on true precision:
+a ship without AIS that the detector finds counts as a false positive.
+
+\section{Results}
+
+\subsection{Single port: Los Angeles/Long Beach}
+\label{sec:p0}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/phase0_bars.pdf}
+\caption{Test year 2024 at Los Angeles/Long Beach (77 passes, 3,783 AIS vessels $\ge$50\,m; 2,295 at berths).
+Error bars: 95\% bootstrap intervals over passes. The location prior has high berth recall because it predicts
+ships at every frequently used berth, at the cost of precision; see \cref{tab:p0} for why recall alone is not
+evidence.}
+\label{fig:p0bars}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/gallery.pdf}
+\caption{One 2024 test pass at the Long Beach container terminals (VV backscatter, 5$\times$6.6\,km). Circles:
+AIS vessels $\ge$50\,m, aligned to the acquisition time. Crosses: detections at each detector's validation
+threshold. The open-water detectors respond to isolated bright targets and miss ships moored along the quays.}
+\label{fig:gallery}
+\end{figure*}
+
+\Cref{fig:p0bars,fig:gallery} compare the detectors on the held-out year. Ours reaches an F1 of 0.840 [0.829,
+0.849] over all zones, against 0.429 for xView3 and 0.402 for CFAR. The gap comes from the berth: xView3
+recovers 3.5\% of berthed ships and CFAR 25.5\%, ours 76.3\% at an AIS-precision of 0.86. In open water,
+xView3's recall (0.91) is on par with ours (0.85), as expected from a model trained for that setting; our
+AIS-precision there is higher (0.93 vs 0.60).
+
+\begin{table}[t]
+\caption{Is the detector reading the image? Berth zone, test 2024. \emph{Within-berth $r$}: correlation
+between detected and AIS counts across passes within 27 one-kilometre berth cells, after removing cell and pass
+means. A detector that only knows where berths are scores 0.}
+\label{tab:p0}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Detector & Recall & F1 & Within-berth $r$ \\
+\midrule
+xView3 (off the shelf) & 0.035 & 0.064 & 0.084 \\
+CFAR & 0.255 & 0.278 & 0.130 \\
+Location prior (no image) & 0.908 & 0.629 & 0.000 \\
+Ours (VV+VH) & 0.763 & 0.810 & \textbf{0.593} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Is it memorisation?} Berths are fixed, so a model could score well by learning where ships usually are.
+The image-free location prior shows how far that goes: it recovers 91\% of berthed ships, but with an F1 of
+0.63 (\cref{tab:p0}). The decisive test is whether the detector follows day-to-day changes. Within 27 berth
+cells, the correlation between detected and AIS counts across passes, after removing each cell's mean, is 0.59
+for our model, 0.13 for CFAR, 0.08 for xView3 and, by construction, 0 for the prior.
+
+\textbf{Polarisation and seeds.} Over three training seeds, VV+VH reaches an F1 of 0.838 (SD 0.005) and VV
+alone 0.823 (SD 0.008); berth recall for ships $\ge$150\,m is 0.844 versus 0.836. The cross-polarised channel
+helps slightly; the difference is about twice the seed standard deviation.
+
+\textbf{Existing SAR products at berths.} As an independent check of the gap, Global Fishing Watch's public
+Sentinel-1 vessel detections \cite{gfw_api} contain one detection in the LA/LB berth zone in all of 2024; on the
+77 test passes alone, AIS reports 2,295 vessel observations there.
+
+\subsection{Application: an anchorage queue index}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/index_lalb.pdf}
+\caption{Ships waiting off LA/LB, monthly mean per pass, counted in radar (xView3 detections in the near-shore
+and open zones) and in AIS. The 2021 congestion peak and its end after the new queuing rule
+\cite{mxsocal2021} are visible in radar alone.}
+\label{fig:index}
+\end{figure}
+
+Counting detections per zone and pass turns the detector into an economic indicator. \Cref{fig:index} shows the
+anchorage count at LA/LB: the radar series correlates with AIS at 0.92 across 72 months (0.82 across 729
+individual passes) and shows the 2021 congestion peak. Radar counts sit above AIS because they include ships
+below 50\,m and vessels without AIS. Against a different reference, monthly port calls from PortWatch
+\cite{portwatch}, the correlation is only 0.37: queue length and throughput are different quantities. At
+Rotterdam and Ningbo (pilot areas, no retraining), agreement with Global Fishing Watch's AIS-based vessel
+presence was mixed (Ningbo 0.59 for our detector in monthly levels) to null (Rotterdam, where our study area
+turned out to miss the main anchorages); this motivated the anchorage areas in the Phase 1 design.
+
+\subsection{Scaling to 18 ports: cross-port transfer}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/transfer.pdf}
+\caption{Transfer to the three held-out test ports (all pre-holdout passes; neither model saw these ports).
+Each point is one score threshold (0.1, 0.15, 0.255, 0.4). Recall: AIS ships $\ge$100\,m at berths, stationary,
+not towing. Unmatched detections: detections at berths with no AIS vessel nearby, an upper bound on false
+alarms that also contains vessels without AIS.}
+\label{fig:transfer}
+\end{figure*}
+
+The LA/LB model's berth threshold does not transfer: on the Phase 1 test ports its scores at berths are low
+throughout, and at its LA/LB validation threshold (0.255) it recovers 21\% (Houston), 7\% (Port Everglades) and
+32\% (Oakland) of large berthed ships. We therefore trained the same model on 14 areas of the 9 training ports
+(1,384 passes, 44,735 positive labels; best validation loss at epoch 24 of 40) and compared both on the test ports
+(\cref{fig:transfer}). Plotted as recall against unmatched detections, the curves of the two models nearly
+coincide at Houston and Oakland; multi-port training helps clearly only at Port Everglades (berth recall 0.30
+versus 0.13 at threshold 0.15). In anchorages the multi-port model halves unmatched detections at equal recall
+(Houston outer anchorage: 4.1 versus 9.1 per pass, recall 0.88 versus 0.89).
+
+Two observations suggest the remaining gap is partly in the reference, not only in the detector. At Houston,
+more than half of the AIS labels are tugs, often moored in rafts that are hard to separate at 10\,m; tugs and
+towing vessels are matched to any detection only 6--8\% of the time. And AIS at the quay is often stale or reports the antenna rather than the hull, so
+a correct detection can fall outside the 150\,m gate. An AIS-referenced metric cannot tell these cases from
+detector errors; this is what the verification set below is for.
+
+\section{Limitations and Future Work}
+
+\textbf{AIS is the reference.} All accuracy numbers compare against AIS. Recall is measured on the ships that
+AIS reports, and AIS-precision counts every ship without AIS as an error, so it is a lower bound. We built, but
+have not yet labelled, a source-blind verification set: 1,500 image tiles from the three test ports in
+January--June 2025, stratified by zone, with candidate vessels from AIS, the detector and CFAR shown without
+their origin, and 10\% repeated tiles to measure annotator agreement. Labelling it is the next step and will give
+detector-independent precision and recall.
+
+\textbf{Transfer.} The Phase 1 result says that more ports alone do not make a berth detector general. Candidate
+remedies are domain-specific normalisation of backscatter per port, self-training on the target port with
+high-confidence detections (our refine step already matches AIS to detections for this), and pretrained SAR
+foundation models as encoders.
+
+\textbf{Scope.} One satellite constellation (Sentinel-1B failed in December 2021, halving revisits since), US and
+Danish ports only (where AIS is open), and counts rather than tonnage. The economic analysis (do radar-measured
+queues anticipate trade statistics?) is planned but not part of this report.
+
+\section{Conclusion}
+
+Open-water SAR ship detectors fail at berths, and a detector trained for the berth with automatically aligned
+AIS labels fixes this at a single port, doubling F1 and tracking day-to-day berth occupancy. Getting the labels
+right required modelling the radar's geometry: layover, Doppler shifts and land masks that swallow busy quays.
+Scaling to 18 ports shows that the harder problem is generalisation to unseen ports, and that measuring it
+properly needs references beyond AIS. The dataset pipeline, trained model and demo are available at \repo.
+
+\section*{Author Contributions}
+
+Kaan Erdem is the sole author. He defined the research question and scope, chose the data sources, ports and
+evaluation design (time and port splits, controls, held-out period), directed the implementation and the
+experiments, and wrote the report.
+
+\section*{Code and Reproducibility}
+
+Code: \repo. The README describes installation and a one-command, end-to-end demo
+(\texttt{python -m portsar.demo -{}-date 2024-06-15}): it downloads the Sentinel-1 pass over LA/LB nearest the date
+from Planetary Computer, runs the trained detector and prints the vessel census per zone (46\,s on a laptop).
+Every number in this report is produced by scripts in the repository; experiment records are in
+\texttt{RESULTS\_INDEX.md}. AIS-derived Global Fishing Watch data are CC BY-NC 4.0.
+
+\bibliography{refs}
+\bibliographystyle{icml2026}
+
+\end{document}

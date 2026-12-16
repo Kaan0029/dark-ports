@@ -1,0 +1,13 @@
+port,era,passes,months,per_month
+lalb,A+B,754,72,10.47
+lalb,A only,276,39,7.08
+lalb,A+C(+D),221,16,13.81
+lalb,C+D,74,6,12.33
+ningbo,A+B,234,72,3.25
+ningbo,A only,94,40,2.35
+ningbo,A+C(+D),38,16,2.38
+ningbo,C+D,12,6,2.0
+rotterdam,A+B,1317,72,18.29
+rotterdam,A only,372,40,9.3
+rotterdam,A+C(+D),293,16,18.31
+rotterdam,C+D,102,6,17.0

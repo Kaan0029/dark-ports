@@ -1,0 +1,18 @@
+# Pilot AOIs (Phase 0). Boxes are [west, south, east, north] in EPSG:4326, hand-set around the
+# PortWatch port point to cover terminals + outer anchorages. See DECISIONS.md 2026-12-09.
+ports:
+  lalb:
+    name: Los Angeles-Long Beach
+    portwatch_ids: [port664]
+    bbox: [-118.33, 33.62, -118.05, 33.80]
+    utm_epsg: 32611
+  rotterdam:
+    name: Rotterdam
+    portwatch_ids: [port1114]
+    bbox: [3.85, 51.86, 4.45, 52.02]
+    utm_epsg: 32631
+  ningbo:
+    name: Ningbo-Zhoushan
+    portwatch_ids: [port824, port1429]
+    bbox: [121.70, 29.75, 122.35, 30.12]
+    utm_epsg: 32651

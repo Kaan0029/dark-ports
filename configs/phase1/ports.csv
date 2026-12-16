@@ -1,0 +1,19 @@
+portid,portname,country,lat,lon,cargo,vessel_count_container,vessel_count_tanker,split,ais
+port481,Houston (US-TX),USA,29.72023114,-95.13978774,7358,984,5014,test,marinecadastre
+port812,New Orleans,USA,29.93003343,-90.13086772,5783,430,2284,val,marinecadastre
+port815,New York-New Jersey,USA,40.63298387,-74.17942126,3883,2190,1099,val,marinecadastre
+port664,Los Angeles-Long Beach,USA,33.75569193,-118.2437881,3793,1886,973,train,marinecadastre
+port1214,South Louisiana,USA,30.12379526,-90.86781072,2450,4,1166,train,marinecadastre
+port951,Port Everglades,USA,26.0810509,-80.12439561,2316,1471,379,test,marinecadastre
+port1170,Savannah,USA,32.10402454,-81.10052022,2274,1603,254,train,marinecadastre
+port103,Baltimore,USA,39.25976037,-76.5569733,1792,501,94,train,marinecadastre
+port231,Charleston,USA,32.8992962,-79.92115799,1754,1211,155,train,marinecadastre
+port264,Corpus Christi,USA,27.84122725,-97.37990791,1723,3,1454,train,marinecadastre
+port513,Jacksonville,USA,30.3833261,-81.58303357,1322,589,166,train,marinecadastre
+port2066,Port of Virginia,USA,36.9364539978554,-76.3200234036896,1275,1130,37,train,marinecadastre
+port839,Oakland,USA,37.80816366,-122.3088942,1060,1018,4,test,marinecadastre
+port1248,Tacoma,USA,47.2535658,-122.3912123,868,468,18,train,marinecadastre
+port67,Aarhus,DNK,56.15113463,10.2292507,1610,633,306,test_geo,dma
+port582,København,DNK,55.69510322,12.61533352,1341,261,384,test_geo,dma
+port328,Esbjerg,DNK,55.46312208,8.467057901,1044,43,149,test_geo,dma
+port354,Fredericia,DNK,55.55789496,9.746943976,899,241,315,test_geo,dma
