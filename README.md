@@ -27,7 +27,7 @@ Held-out year 2024 at Los Angeles / Long Beach (77 passes, 3,783 AIS vessels ≥
 \*Correlation of detected and AIS counts across passes within 27 one-kilometre berth cells, after removing cell
 and pass means: a model that only memorised where berths are scores 0.
 
-Scaling the pipeline to **18 ports** (14 US, 4 Danish; 22,467 image chips 2016–2025, 605k AIS labels) shows that a
+Scaling the pipeline to **18 ports** (14 US, 4 Danish; 22,467 image chips 2016–2025, 809k AIS labels) shows that a
 detector trained on one port transfers poorly to new ports, and that training on nine ports does not by itself
 close the gap (report §5.3). All numbers come from the scripts in this repository; the experiment log is
 [`RESULTS_INDEX.md`](RESULTS_INDEX.md).

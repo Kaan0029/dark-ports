@@ -54,7 +54,7 @@ F1 of 0.84 against AIS, against 0.43 for the first-place xView3 model and 0.40 f
 76\% of berthed ships where those detectors recover 3.5\% and 26\%. Controls show that this is not memorised
 berth geometry: the detector tracks which berths are occupied on a given day (within-berth correlation 0.59 versus
 0.13 or less for the baselines and 0 for an image-free location prior). We then scale the pipeline to 18 ports
-in the US and Denmark (22,467 image chips, 605k AIS labels) and find that a detector
+in the US and Denmark (22,467 image chips, 809k AIS labels) and find that a detector
 trained on one port transfers poorly to new ports, and training on nine ports does not, by itself, close the
 gap. Code, data pipeline and a one-command demo are public.
 \end{abstract}
@@ -206,13 +206,13 @@ port plus its recurring outer anchorages). Splits are by time (train $\le$2023, 
 Ports & 1 (LA/LB) & 18 (14 US, 4 DK) \\
 Period & 2019--24 & 2016--25/06 \\
 Image chips$^\ddagger$ & 1,065 & 22,467 \\
-Passes with AIS labels & 729 & 5,148$^\ast$ \\
-AIS vessel labels & 152,949 & 605,329$^\ast$ \\
+Passes with AIS labels & 729 & 9,425$^\ast$ \\
+AIS vessel labels & 152,949 & 808,836$^\ast$ \\
 Train/val/test & years & 9/2/3 ports$^\dagger$ \\
 \bottomrule
 \end{tabular}\\[2pt]
-{\footnotesize $^\ast$First download stage (all validation and test passes plus 25\% of earlier ones); labels
-for five Danish areas are still being built. $^\dagger$Plus 4 Danish ports as a geographic test set.
+{\footnotesize $^\ast$Passes with AIS aligned so far: all validation and test passes plus a subset of earlier
+ones. $^\dagger$Plus 4 Danish ports as a geographic test set.
 $^\ddagger$One chip = one pass over one port area (730\,GB in Phase 1).}
 \end{table}
 
@@ -224,8 +224,7 @@ before looking at any results, 14 US ports split into 9 training ports (includin
 
 \begin{table}[t]
 \caption{Phase 1 ports. Areas: the port plus its recurring outer anchorages. Chips: passes $\times$ areas,
-2016--2025/06. AIS labels: vessels interpolated to the radar time on the first-stage passes ("--": Danish areas
-whose labels are still being built).}
+2016--2025/06. AIS labels: vessels interpolated to the radar time on the passes with aligned AIS.}
 \label{tab:ports}
 \centering\scriptsize
 \setlength{\tabcolsep}{3.5pt}
